@@ -1,0 +1,8 @@
+# Secrets : jamais sur GitHub
+config.php
+installation_locale.sql
+
+# Fichiers système
+Thumbs.db
+desktop.ini
+.DS_Store
