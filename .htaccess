@@ -1,0 +1,4 @@
+# Fichiers internes jamais servis par le serveur web (dépôt Git, scripts SQL, notes)
+RedirectMatch 404 /\.git
+RedirectMatch 404 \.(sql|md)$
+Options -Indexes
