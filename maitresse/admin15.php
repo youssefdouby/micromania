@@ -33,10 +33,13 @@ if ($actuel == 2) {
     $etat = (int) $actuel;
 }
 
+[$genre, $plateforme, $annee, $pegi, $description] = lire_details_jeu();
+
 $Req = $bdd->prepare("UPDATE LIVRE
-                      SET TitreLivre = ?, ImageLivre = ?, CdETAT = ?
+                      SET TitreLivre = ?, ImageLivre = ?, CdETAT = ?,
+                          CdGENRE = ?, CdPLATEFORME = ?, AnneeSortie = ?, Pegi = ?, Description = ?
                       WHERE IdLIVRE = ?");
-$Req->execute([$titre, $image, $etat, $li]);
+$Req->execute([$titre, $image, $etat, $genre, $plateforme, $annee, $pegi, $description, $li]);
 
 /* Libellé de l'état pour le message */
 $Req = $bdd->prepare("SELECT LibEtat FROM ETAT WHERE CdETAT = ?");

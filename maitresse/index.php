@@ -37,8 +37,9 @@ $li = (int) ($_GET['li'] ?? 0);
  * par rediriger() (header Location) : Post / Redirect / Get.
  *   10 ajouter un client · 11 supprimer un client
  *   12 ajouter un jeu    · 13 retirer un jeu
- *   16 supprimer un jeu */
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($id, [10, 11, 12, 13, 16])) {
+ *   16 supprimer un jeu  · 17 changer son mot de passe
+ *   18 ajouter / supprimer un compte vendeur */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($id, [10, 11, 12, 13, 16, 17, 18])) {
     include 'admin' . $id . '.php';     // chaque page se termine par rediriger()
 }
 
@@ -61,6 +62,7 @@ $titre = match ($id) {
     3  => 'Clients qui ont emprunté un jeu',
     4  => "Jeux qui ne sont pas au magasin",
     5  => 'Tous les jeux du magasin',
+    6  => 'Tableau de bord',
     10 => 'Ajouter un client',
     11 => 'Supprimer un client',
     12 => 'Ajouter un jeu',
@@ -68,6 +70,8 @@ $titre = match ($id) {
     14 => 'Modifier un client',
     15 => 'Modifier un jeu',
     16 => 'Supprimer un jeu',
+    17 => 'Changer mon mot de passe',
+    18 => 'Comptes vendeur',
     default => 'Espace vendeur',
 };
 ?>
@@ -97,7 +101,7 @@ $titre = match ($id) {
 		</header>
 		<!-- Barre de navigation de la maîtresse -->
 		<nav id="etapes" class="barre-maitresse" aria-label="Navigation">
-			<span class="espace">🧑‍💼 Espace vendeur</span>
+			<span class="espace">🧑‍💼 Espace vendeur · Connecté : <b><?php echo h($_SESSION['maitresse']); ?></b></span>
 			<a class="vers-eleves" href="../">Partie clients ›</a>
 			<!-- DÉFI 1 : déconnexion par un formulaire POST (elle modifie la session) -->
 			<form class="deconnexion" action="deconnexion.php" method="post">
@@ -147,9 +151,13 @@ $titre = match ($id) {
 				case 4:
 					include 'admin4.php';
 					break;
-				/* ajouter un client */
+				/* tous les jeux du magasin */
 				case 5:
 					include 'livre5.php';
+					break;
+				/* tableau de bord (COUNT, GROUP BY, vue des retards) */
+				case 6:
+					include 'tableau6.php';
 					break;
 
 				case 10:
@@ -195,6 +203,13 @@ $titre = match ($id) {
 				/* supprimer un jeu : liste, puis confirmation (GET) ; le POST est traité en haut */
 				case 16:
 					include $li == 0 ? 'livre16.php' : 'confirm16.php';
+					break;
+				/* mon compte : mot de passe, autres comptes vendeur (POST traités en haut) */
+				case 17:
+					include 'form17.php';
+					break;
+				case 18:
+					include 'comptes18.php';
 					break;
 				/* page d'accueil (id = 0 ou valeur inconnue) */
 				default:

@@ -1,6 +1,6 @@
 <?php
 /* MODIFIER UN CLIENT - étape 2 : formulaire prérempli avec les données actuelles */
-$Req = $bdd->prepare("SELECT NomEleve, PrenomEleve, ImageEleve FROM ELEVE WHERE IdELEVE = ?");
+$Req = $bdd->prepare("SELECT NomEleve, PrenomEleve, ImageEleve, Email FROM ELEVE WHERE IdELEVE = ?");
 $Req->execute([$el]);
 $val = $Req->fetch();
 
@@ -25,6 +25,9 @@ $utilisees = $bdd->query("SELECT ImageEleve FROM ELEVE WHERE ImageEleve IS NOT N
 		<label for="prenom">Prénom du client</label>
 		<input type="text" id="prenom" name="prenom" maxlength="45" required
 		       value="<?php echo h($val['PrenomEleve']); ?>">
+
+		<label for="email">E-mail (facultatif)</label>
+		<input type="email" id="email" name="email" maxlength="100" value="<?php echo h((string) $val['Email']); ?>">
 
 		<label for="image">Image du client</label>
 		<?php select_images('eleve', 'image', $utilisees, (string) $val['ImageEleve']); ?>

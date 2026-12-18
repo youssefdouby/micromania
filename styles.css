@@ -851,3 +851,52 @@ form.filtres input[type="search"] { flex: 1 1 180px; }
 .fiche-jeu h1 { margin-top: 0; }
 .fiche-jeu .retour.en-retard { color: var(--erreur); font-weight: bold; }
 .etiquette.etat-1 { background: #e6f5f2; color: var(--vert); }
+
+/* =====================================================================
+   Version complète : tableau de bord, pagination, fiche détaillée,
+   comptes vendeur (4 colonnes sur l'accueil vendeur)
+   ===================================================================== */
+.menu-maitresse { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+
+.sous-titre { margin: 24px 0 10px; font-size: 17px; color: var(--texte); }
+
+/* Tableau de bord : tuiles de chiffres */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.stat {
+	display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px;
+	background: var(--accent-clair); border-radius: var(--rayon); text-align: center;
+}
+.stat .valeur  { font-size: 30px; font-weight: bold; color: var(--accent); }
+.stat .libelle { font-size: 13px; color: var(--texte); }
+.stat.etat-1 .valeur { color: var(--vert); }
+.stat.etat-3 .valeur { color: var(--gris); }
+.stat.alerte { background: #fdecea; }
+.stat.alerte .valeur { color: var(--erreur); }
+
+/* Classements avec barre proportionnelle */
+.tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.top ol { margin: 0; padding-left: 22px; }
+.top li { display: grid; grid-template-columns: 1fr 70px 28px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+.top .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .barre { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--part), #e3e9f2 var(--part)); }
+.top .nb { text-align: right; font-weight: bold; }
+
+/* Pagination du catalogue */
+.pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 16px 0 0; }
+.pagination a, .pagination span {
+	min-width: 36px; padding: 6px 10px; border-radius: 999px; text-align: center;
+	background: var(--accent-clair); color: var(--accent); text-decoration: none; font-weight: bold;
+}
+.pagination span[aria-current] { background: var(--accent); color: #fff; }
+
+/* Fiche d'un jeu : détails */
+.fiche-jeu .description { font-style: italic; }
+.details { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; }
+.details dt { color: var(--gris); }
+.details dd { margin: 0; }
+.etiquette.pegi { background: #fff3e0; color: var(--orange); }
+
+/* Formulaires : zone de texte, petit bouton */
+.formulaire textarea { width: 100%; padding: 8px 10px; border: 2px solid #e3e9f2; border-radius: var(--rayon); font: inherit; resize: vertical; }
+.bouton.petit { padding: 4px 12px; font-size: 12px; }
+form.confirmation-js { margin: 0; }

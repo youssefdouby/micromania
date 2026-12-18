@@ -4,12 +4,24 @@ Application web PHP 8 / MySQL : des clients empruntent et rendent des jeux,
 un vendeur gère les clients et le catalogue depuis un espace protégé.
 
 ## Fonctionnalités
-- **Partie clients** : emprunter et rendre un jeu, catalogue des jeux
-  (recherche par titre, filtre par état), fiche d'un jeu (titre, image,
-  état, date de retour prévue).
-- **Espace vendeur** (`maitresse/`) : connexion avec la table `MAITRESSE`
-  (`password_verify` + session), consultation des emprunts, ajout /
-  modification / suppression de clients et de jeux, changement d'état d'un jeu.
+- **Partie clients** : emprunter et rendre un jeu ; catalogue paginé (12 jeux par page)
+  avec recherche par titre et filtres par état, genre et plateforme ; fiche d'un jeu
+  (image, état, genre, plateforme, année, PEGI, description, date de retour prévue,
+  historique des emprunts).
+- **Espace vendeur** (`maitresse/`) :
+  - connexion avec la table `MAITRESSE` (`password_verify` + session), blocage
+    5 minutes après 5 erreurs, déconnexion ;
+  - tableau de bord (jeux par état, retards via la vue `V_EMPRUNTS_EN_RETARD`,
+    classements avec `COUNT` / `GROUP BY`) ;
+  - clients et jeux : ajouter, modifier, supprimer, changer l'état d'un jeu,
+    envoyer une image PNG vérifiée avec `finfo` ;
+  - mon compte : changer son mot de passe, gérer les comptes vendeur.
+
+## Base de données
+7 tables et 1 vue : `ETAT`, `GENRE`, `PLATEFORME`, `ELEVE` (clients), `LIVRE` (jeux),
+`EMPRUNT` (historique, clé primaire IdELEVE + IdLIVRE + DateDebut), `MAITRESSE`
+(comptes vendeur), vue `V_EMPRUNTS_EN_RETARD`. Clés étrangères, contraintes
+`CHECK` (dates, PEGI, année), `UNIQUE` (libellés, e-mail, login).
 
 ## Installation en local (WampServer)
 1. Copier le dossier dans `C:\wamp64\www\Micromania`.

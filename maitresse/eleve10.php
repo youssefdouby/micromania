@@ -12,6 +12,9 @@ $utilisees = $bdd->query("SELECT ImageEleve FROM ELEVE WHERE ImageEleve IS NOT N
 		<label for="prenom">Prénom du client</label>
 		<input type="text" id="prenom" name="prenom" maxlength="45" required>
 
+		<label for="email">E-mail (facultatif)</label>
+		<input type="email" id="email" name="email" maxlength="100">
+
 		<label for="image">Image du client</label>
 		<?php select_images('eleve', 'image', $utilisees); ?>
 	</div>

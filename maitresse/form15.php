@@ -1,6 +1,7 @@
 <?php
 /* MODIFIER UN LIVRE - étape 2 : formulaire prérempli */
-$Req = $bdd->prepare("SELECT TitreLivre, ImageLivre, CdETAT FROM LIVRE WHERE IdLIVRE = ?");
+$Req = $bdd->prepare("SELECT TitreLivre, ImageLivre, CdETAT, CdGENRE, CdPLATEFORME, AnneeSortie, Pegi, Description
+                      FROM LIVRE WHERE IdLIVRE = ?");
 $Req->execute([$li]);
 $val = $Req->fetch();
 
@@ -37,6 +38,8 @@ $emprunte = $val['CdETAT'] == 2;
 				} ?>
 			</select>
 		<?php } ?>
+
+		<?php champs_details_jeu($bdd, $val); ?>
 	</div>
 	<figure class="apercu">
 		<img id="apercu-image" src="<?php echo h(chemin_image('livre', $val['ImageLivre'])); ?>" alt="Aperçu de l'image">

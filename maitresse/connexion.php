@@ -3,6 +3,10 @@
 require 'securite.php';
 include '../connection.php';     // $bdd : connexion PDO (un seul fichier pour tout le site)
 
+/* Protection contre les essais en série (constantes : écrites dans le code, pas saisies) */
+const MAX_ECHECS = 5;
+const DUREE_BLOCAGE_MIN = 5;
+
 /* Déjà connectée : on va directement à l'espace */
 if (est_connectee()) {
     rediriger('./');
@@ -17,22 +21,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $login = trim($_POST['login'] ?? '');
     $mdp   = $_POST['mdp'] ?? '';
 
-    /* On cherche le compte dans la table MAITRESSE (requête préparée),
-     * puis password_verify compare le mot de passe tapé à l'empreinte stockée. */
-    $Req = $bdd->prepare("SELECT IdMAITRESSE, Login, MotDePasse FROM MAITRESSE WHERE Login = ?");
+    /* On cherche le compte dans la table MAITRESSE (requête préparée) */
+    $Req = $bdd->prepare("SELECT IdMAITRESSE, Login, MotDePasse, NbEchecs, BloqueJusqua
+                          FROM MAITRESSE WHERE Login = ?");
     $Req->execute([$login]);
     $compte = $Req->fetch();          // false si l'identifiant n'existe pas
 
-    if (jeton_valide() && $compte && password_verify($mdp, $compte['MotDePasse'])) {
+    /* Compte bloqué ? (5 erreurs => 5 minutes d'attente).
+     * On compare avec NOW() de MySQL pour éviter un décalage d'heure entre PHP et la base. */
+    $bloque = false;
+    if ($compte && $compte['BloqueJusqua'] !== null) {
+        $Req = $bdd->prepare("SELECT TIMESTAMPDIFF(SECOND, NOW(), ?)");
+        $Req->execute([$compte['BloqueJusqua']]);
+        $reste = (int) $Req->fetchColumn();
+        $bloque = $reste > 0;
+    }
+
+    if ($bloque) {
+        $erreur = 'Trop d\'erreurs : ce compte est bloqué encore ' . max(1, (int) ceil($reste / 60)) . ' minute(s).';
+    } elseif (jeton_valide() && $compte && password_verify($mdp, $compte['MotDePasse'])) {
+        /* Réussite : on remet le compteur à zéro et on note la date de connexion */
+        $Req = $bdd->prepare("UPDATE MAITRESSE SET NbEchecs = 0, BloqueJusqua = NULL, DerniereConnexion = NOW()
+                              WHERE IdMAITRESSE = ?");
+        $Req->execute([$compte['IdMAITRESSE']]);
+
         /* Nouvel identifiant de session : empêche la fixation de session */
         session_regenerate_id(true);
         $_SESSION['maitresse'] = $compte['Login'];
         $_SESSION['id_maitresse'] = (int) $compte['IdMAITRESSE'];
         rediriger('./');                     // PRG : F5 ne renvoie pas le mot de passe
+    } else {
+        /* Échec sur un compte qui existe : +1 erreur ; à la 5e, blocage 5 minutes */
+        if ($compte) {
+            $echecs = (int) $compte['NbEchecs'] + 1;
+            if ($echecs >= MAX_ECHECS) {
+                $Req = $bdd->prepare("UPDATE MAITRESSE
+                                      SET NbEchecs = 0, BloqueJusqua = NOW() + INTERVAL " . DUREE_BLOCAGE_MIN . " MINUTE
+                                      WHERE IdMAITRESSE = ?");
+                $Req->execute([$compte['IdMAITRESSE']]);
+            } else {
+                $Req = $bdd->prepare("UPDATE MAITRESSE SET NbEchecs = ? WHERE IdMAITRESSE = ?");
+                $Req->execute([$echecs, $compte['IdMAITRESSE']]);
+            }
+        }
+        /* Message volontairement vague : on ne dit pas si c'est l'identifiant ou le mot de passe */
+        $erreur = 'Identifiant ou mot de passe incorrect.';
+        sleep(1);                            // ralentit les essais en série
     }
-    /* Message volontairement vague : on ne dit pas si c'est l'identifiant ou le mot de passe */
-    $erreur = 'Identifiant ou mot de passe incorrect.';
-    sleep(1);                                // ralentit les essais en série
 }
 ?>
 <!DOCTYPE html>

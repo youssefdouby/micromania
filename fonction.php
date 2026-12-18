@@ -197,3 +197,99 @@ function select_images($dossier, $nom_champ, $utilisees = [], $choisie = '')
     }
     echo '</select>';
 }
+
+/* =====================================================================
+ * DÉTAILS D'UN JEU (genre, plateforme, année, PEGI, description)
+ * Utilisés par les formulaires d'ajout (12) et de modification (15).
+ * ===================================================================== */
+
+/* Valeurs PEGI officielles (même liste que la contrainte CHECK de la base) */
+const PEGI = [3, 7, 12, 16, 18];
+
+/* Affiche les champs de détail d'un jeu, préremplis avec $val (tableau d'une ligne LIVRE) */
+function champs_details_jeu(PDO $bdd, array $val = []): void
+{
+    $genres = $bdd->query("SELECT CdGENRE, LibGenre FROM GENRE ORDER BY LibGenre")->fetchAll();
+    $plateformes = $bdd->query("SELECT CdPLATEFORME, LibPlateforme FROM PLATEFORME ORDER BY LibPlateforme")->fetchAll();
+    $liste = function (string $nom, string $libelle, array $lignes, string $cle, string $texte, $choisi) {
+        echo '<label for="' . $nom . '">' . $libelle . '</label><select id="' . $nom . '" name="' . $nom . '">';
+        echo '<option value="">(non renseigné)</option>';
+        foreach ($lignes as $l) {
+            $sel = (string) $l[$cle] === (string) $choisi ? ' selected' : '';
+            echo '<option value="' . (int) $l[$cle] . '"' . $sel . '>' . h($l[$texte]) . '</option>';
+        }
+        echo '</select>';
+    };
+    $liste('genre', 'Genre', $genres, 'CdGENRE', 'LibGenre', $val['CdGENRE'] ?? '');
+    $liste('plateforme', 'Plateforme', $plateformes, 'CdPLATEFORME', 'LibPlateforme', $val['CdPLATEFORME'] ?? '');
+
+    echo '<label for="annee">Année de sortie</label>';
+    echo '<input type="number" id="annee" name="annee" min="1970" max="2100" value="' . h((string) ($val['AnneeSortie'] ?? '')) . '">';
+
+    echo '<label for="pegi">PEGI (âge minimum)</label><select id="pegi" name="pegi"><option value="">(non renseigné)</option>';
+    foreach (PEGI as $p) {
+        $sel = (string) $p === (string) ($val['Pegi'] ?? '') ? ' selected' : '';
+        echo '<option value="' . $p . '"' . $sel . '>PEGI ' . $p . '</option>';
+    }
+    echo '</select>';
+
+    echo '<label for="description">Description (255 caractères au plus)</label>';
+    echo '<textarea id="description" name="description" maxlength="255" rows="3">' . h((string) ($val['Description'] ?? '')) . '</textarea>';
+}
+
+/* Lit et vérifie les détails envoyés en POST.
+ * Retourne [genre, plateforme, annee, pegi, description] (NULL = non renseigné). */
+function lire_details_jeu(): array
+{
+    $entier = fn($cle) => ($_POST[$cle] ?? '') === '' ? null : (int) $_POST[$cle];
+    $annee = $entier('annee');
+    $pegi  = $entier('pegi');
+    $description = trim($_POST['description'] ?? '');
+    return [
+        $entier('genre'),
+        $entier('plateforme'),
+        ($annee !== null && $annee >= 1970 && $annee <= 2100) ? $annee : null,
+        in_array($pegi, PEGI, true) ? $pegi : null,
+        $description === '' ? null : mb_substr($description, 0, 255),
+    ];
+}
+
+/* =====================================================================
+ * ENVOI D'UNE IMAGE DE JEU (formulaire d'ajout)
+ * On ne fait JAMAIS confiance au nom ni à l'extension du fichier envoyé :
+ * finfo lit les premiers octets du fichier pour connaître son vrai type.
+ * Retourne le nom de l'image (ex : LIV26), null si aucun fichier,
+ * ou lève une RuntimeException avec un message pour l'utilisateur.
+ * ===================================================================== */
+const TAILLE_MAX_IMAGE = 2 * 1024 * 1024;   // 2 Mo
+
+function enregistrer_image_jeu(string $champ): ?string
+{
+    $f = $_FILES[$champ] ?? null;
+    if ($f === null || $f['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;                                   // pas de fichier : ce n'est pas une erreur
+    }
+    if ($f['error'] !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('L\'envoi de l\'image a échoué (code ' . $f['error'] . ').');
+    }
+    if ($f['size'] > TAILLE_MAX_IMAGE) {
+        throw new RuntimeException('L\'image dépasse 2 Mo.');
+    }
+    /* finfo : le VRAI type du fichier, lu dans son contenu */
+    $type = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+    if ($type !== 'image/png') {
+        throw new RuntimeException('Seules les images PNG sont acceptées (fichier reçu : ' . $type . ').');
+    }
+    /* Nouveau nom choisi par le serveur : livN.png (jamais le nom envoyé) */
+    $max = 0;
+    foreach (liste_images('livre') as $nom) {
+        if (preg_match('/^LIV(\d+)$/', $nom, $m)) {
+            $max = max($max, (int) $m[1]);
+        }
+    }
+    $nom = 'LIV' . ($max + 1);
+    if (!move_uploaded_file($f['tmp_name'], __DIR__ . '/livre/' . strtolower($nom) . '.png')) {
+        throw new RuntimeException('Impossible d\'enregistrer l\'image sur le serveur.');
+    }
+    return $nom;
+}

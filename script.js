@@ -282,3 +282,13 @@ gererConfirmation();
 gererEchap();
 gererTableaux();
 gererFormulaires();
+
+/* ---------------------------------------------------------------------
+   Confirmation avant d'envoyer un formulaire sensible (ex : supprimer
+   un compte vendeur). Le serveur revérifie tout : ce n'est qu'un confort.
+   --------------------------------------------------------------------- */
+document.querySelectorAll('form.confirmation-js').forEach((formulaire) => {
+  formulaire.addEventListener('submit', (evenement) => {
+    if (!confirm(formulaire.dataset.question || 'Confirmer ?')) evenement.preventDefault();
+  });
+});

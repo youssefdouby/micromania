@@ -2,6 +2,7 @@
 <div class="menu-maitresse">
 	<section>
 		<h2>Consulter</h2>
+		<a class="carte" href="?id=6"><span class="icone">📊</span>Tableau de bord</a>
 		<a class="carte" href="?id=5"><span class="icone">🕹️</span>Tous les jeux du magasin</a>
 		<a class="carte" href="?id=1"><span class="icone">🎮</span>Liste des jeux empruntés par les clients</a>
 		<a class="carte" href="?id=2"><span class="icone">🧒</span>Liste des jeux empruntés par un client</a>
@@ -20,5 +21,10 @@
 		<a class="carte modification" href="?id=15"><span class="icone">✏️</span>Modifier un jeu</a>
 		<a class="carte modification" href="?id=13"><span class="icone">📦</span>Retirer un jeu (indisponible)</a>
 		<a class="carte suppression" href="?id=16"><span class="icone">✖</span>Supprimer un jeu</a>
+	</section>
+	<section>
+		<h2>Mon compte</h2>
+		<a class="carte modification" href="?id=17"><span class="icone">🔑</span>Changer mon mot de passe</a>
+		<a class="carte ajout" href="?id=18"><span class="icone">👥</span>Comptes vendeur</a>
 	</section>
 </div>

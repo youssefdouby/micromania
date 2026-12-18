@@ -10,6 +10,7 @@
 $nom    = trim($_POST['nom'] ?? '');
 $prenom = trim($_POST['prenom'] ?? '');
 $image  = trim($_POST['image'] ?? '');
+$email  = trim($_POST['email'] ?? '');
 
 if ($nom == '' || $prenom == '') {
     rediriger('?id=10', 'erreur', 'Veuillez saisir un nom et un prénom !');
@@ -20,10 +21,21 @@ if (mb_strlen($nom) > 45 || mb_strlen($prenom) > 45) {
 if (!in_array($image, liste_images('eleve'))) {
     $image = null;
 }
+if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    rediriger('?id=10', 'erreur', 'L\'adresse e-mail n\'est pas valide.');
+}
 $nom = mb_strtoupper($nom, 'UTF-8');
 
-$Req = $bdd->prepare("INSERT INTO ELEVE (NomEleve, PrenomEleve, ImageEleve) VALUES (?, ?, ?)");
-$Req->execute([$nom, $prenom, $image]);
+/* DateInscription n'est pas envoyée : MySQL met la date du jour (DEFAULT) */
+try {
+    $Req = $bdd->prepare("INSERT INTO ELEVE (NomEleve, PrenomEleve, ImageEleve, Email) VALUES (?, ?, ?, ?)");
+    $Req->execute([$nom, $prenom, $image, $email === '' ? null : $email]);
+} catch (PDOException $e) {
+    if ($e->getCode() == '23000') {          // clé UNIQUE sur Email
+        rediriger('?id=10', 'erreur', 'Cette adresse e-mail est déjà utilisée par un autre client.');
+    }
+    throw $e;
+}
 $nouveau = (int) $bdd->lastInsertId();
 
 rediriger('?id=10', 'succes', 'Le client ' . $prenom . ' ' . $nom . ' a été enregistré (n° ' . $nouveau . ').');

@@ -3,6 +3,7 @@
 $nom    = trim($_POST['nom'] ?? '');
 $prenom = trim($_POST['prenom'] ?? '');
 $image  = trim($_POST['image'] ?? '');
+$email  = trim($_POST['email'] ?? '');
 
 /* Le client existe-t-il ? */
 $Req = $bdd->prepare("SELECT COUNT(*) FROM ELEVE WHERE IdELEVE = ?");
@@ -27,14 +28,28 @@ if (mb_strlen($nom) > 45 || mb_strlen($prenom) > 45) {
 if (!in_array($image, liste_images('eleve'))) {
     $image = null;
 }
+if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo '<p class="message erreur">L\'adresse e-mail n\'est pas valide.</p>';
+    echo '<p><a class="bouton" href="?id=14&el=' . $el . '">‹ Revenir au formulaire</a></p>';
+    return;
+}
 $nom = mb_strtoupper($nom, 'UTF-8');
 
 /* UPDATE : on modifie la ligne de ce client seulement (WHERE IdELEVE = ?)
  * Sans WHERE, TOUS les clients prendraient ce nom ! */
-$Req = $bdd->prepare("UPDATE ELEVE
-                      SET NomEleve = ?, PrenomEleve = ?, ImageEleve = ?
-                      WHERE IdELEVE = ?");
-$Req->execute([$nom, $prenom, $image, $el]);
+try {
+    $Req = $bdd->prepare("UPDATE ELEVE
+                          SET NomEleve = ?, PrenomEleve = ?, ImageEleve = ?, Email = ?
+                          WHERE IdELEVE = ?");
+    $Req->execute([$nom, $prenom, $image, $email === '' ? null : $email, $el]);
+} catch (PDOException $e) {
+    if ($e->getCode() != '23000') {
+        throw $e;
+    }
+    echo '<p class="message erreur">Cette adresse e-mail est déjà utilisée par un autre client.</p>';
+    echo '<p><a class="bouton" href="?id=14&el=' . $el . '">‹ Revenir au formulaire</a></p>';
+    return;
+}
 
 /* rowCount() = 0 : rien n'a changé (on a enregistré les mêmes valeurs), ce n'est pas une erreur */
 $message = $Req->rowCount() == 0 ? 'Aucune modification : les informations étaient déjà à jour.'
